@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WEBGIS Fasilitas Olahraga Kota Banjarbaru</title>
+
+    <!-- Library CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.fullscreen/3.0.2/Control.FullScreen.css"/>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.css"/>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.Default.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=DM+Mono&display=swap" rel="stylesheet">
+
+    <style>
+
+        /* ── RESET & VARIABEL WARNA ── */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --biru:      #1a56db;   /* warna utama biru */
+            --biru-tua:  #0f2d6b;   /* biru gelap untuk header */
+            --biru-muda: #dbeafe;   /* biru terang untuk highlight */
+            --hijau:     #10b981;   /* warna polygon & tombol detail */
+            --merah:     #ef4444;   /* warna polyline */
+            --kuning:    #f59e0b;   /* warna garis ukur jarak */
+            --putih:     #ffffff;
+            --abu:       #f8fafc;
+            --border:    #e2e8f0;
+            --teks:      #0f172a;
+            --teks2:     #475569;
+            --shadow:    0 4px 16px rgba(0,0,0,.12);
+            --shadow-lg: 0 8px 32px rgba(0,0,0,.18);
+            --r:         12px;      /* border-radius */
+            --header:    68px;      /* tinggi header */
+            --font:      'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            font-family: var(--font);
+            background: #e2e8f2;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+
+        /* ── LOADING SCREEN ── */
+        #loading {
+            position: fixed; inset: 0;
+            background: #0a1628;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            z-index: 99999;
+            transition: opacity .6s;
+        }
+        #loading.hilang { opacity: 0; pointer-events: none; }
+        #loading img  { width: 72px; border-radius: 50%; background: white; padding: 5px; margin-bottom: 18px; animation: nadi 1.5s ease-in-out infinite; }
+        #loading h2   { color: white; font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+        #loading p    { color: rgba(255,255,255,.5); font-size: 12px; margin-bottom: 28px; }
+        #loading-bar  { width: 180px; height: 3px; background: rgba(255,255,255,.15); border-radius: 3px; overflow: hidden; }
+        #loading-fill { height: 100%; background: var(--biru); animation: isiBar 1.8s ease forwards; }
+
+        @keyframes nadi   { 0%,100% { transform:scale(1); } 50% { transform:scale(1.07); } }
+        @keyframes isiBar { from { width:0; } to { width:100%; } }
+
+
+        /* ── HEADER ── */
+        .header {
+            position: fixed; top: 0; left: 0; right: 0;
+            height: var(--header);
+            background: linear-gradient(100deg, #070f1f 0%, var(--biru-tua) 50%, var(--biru) 100%);
+            display: flex; align-items: center;
+            padding: 0 18px; gap: 12px;
+            z-index: 10000;
+            box-shadow: 0 2px 18px rgba(0,0,0,.4);
+        }
+        .header img  { width: 44px; height: 44px; border-radius: 50%; background: white; padding: 3px; object-fit: contain; box-shadow: 0 0 0 3px rgba(255,255,255,.2); flex-shrink: 0; }
+        .header h1   { font-size: 16px; font-weight: 800; color: white; line-height: 1.2; }
+        .header span { font-size: 11px; color: rgba(255,255,255,.55); font-weight: 500; letter-spacing: .4px; }
+        .header-space { flex: 1; }
+        .header-chip  { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); color: rgba(255,255,255,.85); font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px; }
+        #jam          { font-family: 'DM Mono', monospace; font-size: 12px; color: white; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.15); padding: 6px 12px; border-radius: 8px; }
+
+
+        /* ── PETA ── */
+        #map {
+            position: absolute;
+            top: var(--header); left: 0; right: 0; bottom: 0;
+        }
+
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            position: absolute;
+            top: calc(var(--header) + 12px);
+            left: 12px;
+            width: 285px;
+            max-height: calc(100vh - var(--header) - 24px);
+            background: var(--putih);
+            border-radius: var(--r);
+            box-shadow: var(--shadow-lg);
+            z-index: 999;
+            display: flex; flex-direction: column;
+            overflow: hidden;
+            transition: transform .3s ease, opacity .3s ease;
+        }
+        /* saat ditutup, geser ke kiri */
+        .sidebar.tutup {
+            transform: translateX(calc(-100% - 12px));
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* kepala sidebar */
+        .sb-head {
+            background: linear-gradient(120deg, var(--biru-tua), var(--biru));
+            padding: 13px 14px;
+            display: flex; align-items: center; gap: 10px;
+            flex-shrink: 0;
+        }
+        .sb-head-icon { width: 34px; height: 34px; background: rgba(255,255,255,.15); border-radius: 9px; display: flex; align-items: center; justify-content: center; color: white; font-size: 15px; }
+        .sb-head h3   { color: white; font-size: 13px; font-weight: 700; }
+        .sb-head p    { color: rgba(255,255,255,.55); font-size: 10.5px; }
+        .sb-close     { margin-left: auto; background: rgba(255,255,255,.15); border: none; color: white; width: 26px; height: 26px; border-radius: 7px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+        .sb-close:hover { background: rgba(255,255,255,.3); }
+
+        /* isi sidebar bisa scroll */
+        .sb-body {
+            overflow-y: auto; flex: 1; padding: 13px;
+            scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+        }
+
+        /* 4 kotak statistik */
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 13px; }
+        .stat-box  { background: var(--abu); border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
+        .stat-box .angka { font-size: 22px; font-weight: 800; color: var(--biru); }
+        .stat-box .label { font-size: 10px; color: var(--teks2); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+
+        /* judul bagian */
+        .sb-title { font-size: 10.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: .6px; margin: 12px 0 7px; }
+
+        /* daftar fitur */
+        .fitur-list { list-style: none; }
+        .fitur-list li { display: flex; align-items: center; gap: 9px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--teks2); font-weight: 500; }
+        .fitur-list li:last-child { border-bottom: none; }
+        .fitur-list i { width: 22px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 10px; flex-shrink: 0; }
+        .ib  { background: #dbeafe; color: #1a56db; }
+        .ig  { background: #d1fae5; color: #059669; }
+        .ia  { background: #fef3c7; color: #d97706; }
+        .ir  { background: #fee2e2; color: #dc2626; }
+        .ip  { background: #ede9fe; color: #7c3aed; }
+
+        /* kartu fasilitas di sidebar */
+        .kartu-fasilitas { background: var(--abu); border: 1px solid var(--border); border-radius: 8px; padding: 10px 11px; margin-bottom: 7px; cursor: pointer; transition: all .2s; display: flex; align-items: center; gap: 10px; }
+        .kartu-fasilitas:hover { border-color: var(--biru); background: var(--biru-muda); transform: translateX(3px); }
+        .kf-icon { width: 34px; height: 34px; border-radius: 9px; background: var(--biru-muda); display: flex; align-items: center; justify-content: center; color: var(--biru); font-size: 14px; flex-shrink: 0; }
+        .kf-text h4 { font-size: 12px; font-weight: 700; color: var(--teks); }
+        .kf-text p  { font-size: 10.5px; color: var(--teks2); }
+
+
+        /* ── TOMBOL BUKA SIDEBAR (muncul saat sidebar tertutup) ── */
+        #btn-sidebar {
+            position: absolute;
+            top: calc(var(--header) + 12px);
+            left: 12px;
+            z-index: 1000;
+            width: 38px; height: 38px;
+            background: white; border: none;
+            border-radius: 10px; box-shadow: var(--shadow);
+            cursor: pointer; color: var(--biru); font-size: 14px;
+            display: none; /* awalnya tersembunyi */
+            align-items: center; justify-content: center;
+        }
+        #btn-sidebar:hover { background: var(--biru-muda); }
+
+
+        /* ── TOOLBAR KANAN (tombol aksi mengambang) ── */
+        .toolbar {
+            position: absolute;
+            top: calc(var(--header) + 12px);
+            right: 12px;
+            z-index: 999;
+            display: flex; flex-direction: column; gap: 6px;
+        }
+        .tb-btn {
+            width: 40px; height: 40px;
+            background: white; border: none;
+            border-radius: 10px; box-shadow: var(--shadow);
+            cursor: pointer; color: var(--teks2); font-size: 15px;
+            display: flex; align-items: center; justify-content: center;
+            transition: all .2s; position: relative;
+        }
+        .tb-btn:hover { background: var(--biru); color: white; transform: scale(1.08); }
+        /* tooltip teks saat hover */
+        .tb-btn[title]::after {
+            content: attr(title);
+            position: absolute; right: calc(100% + 8px);
+            background: #0f172a; color: white;
+            font-size: 11px; font-weight: 600;
+            padding: 4px 9px; border-radius: 6px;
+            white-space: nowrap; opacity: 0;
+            pointer-events: none; transition: opacity .2s;
+        }
+        .tb-btn:hover[title]::after { opacity: 1; }
+
+
+        /* ── PANEL HITUNG JARAK ── */
+        #panel-jarak {
+            position: absolute;
+            /* diletakkan di kanan bawah, di atas coord-bar */
+            bottom: 52px; right: 12px;
+            width: 285px;
+            background: white; border-radius: var(--r);
+            box-shadow: var(--shadow-lg); z-index: 999;
+            overflow: hidden;
+            transition: transform .3s, opacity .3s;
+        }
+        #panel-jarak.tutup { transform: translateY(10px); opacity: 0; pointer-events: none; }
+
+        .panel-head {
+            background: linear-gradient(120deg, var(--biru-tua), var(--biru));
+            padding: 11px 13px; color: white;
+            display: flex; align-items: center; gap: 8px;
+            font-size: 13px; font-weight: 700;
+        }
+        .panel-close { margin-left: auto; background: rgba(255,255,255,.15); border: none; color: white; width: 24px; height: 24px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+        .panel-close:hover { background: rgba(255,255,255,.3); }
+        .panel-body { padding: 13px; }
+
+        .form-label { display: block; font-size: 10.5px; font-weight: 700; color: var(--teks2); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 5px; }
+        .form-select { width: 100%; padding: 9px 11px; border: 1.5px solid var(--border); border-radius: 8px; font-family: var(--font); font-size: 12.5px; color: var(--teks); background: var(--abu); margin-bottom: 10px; }
+        .form-select:focus { outline: none; border-color: var(--biru); }
+
+        .btn-hitung { width: 100%; padding: 10px; background: var(--biru); color: white; border: none; border-radius: 8px; font-family: var(--font); font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; transition: background .2s; }
+        .btn-hitung:hover { background: var(--biru-tua); }
+
+        .hasil-jarak { margin-top: 10px; background: linear-gradient(120deg, #eff6ff, #dbeafe); border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 13px; display: flex; align-items: center; gap: 10px; }
+        .hasil-jarak i { color: var(--biru); font-size: 18px; }
+        .hasil-jarak .hl { font-size: 10px; color: var(--teks2); font-weight: 600; text-transform: uppercase; }
+        .hasil-jarak .hv { font-size: 19px; font-weight: 800; color: var(--biru); font-family: 'DM Mono', monospace; }
+
+
+        /* ── KOORDINAT BAR (bawah tengah) ── */
+        #coord-bar {
+            position: absolute;
+            bottom: 10px; left: 50%;
+            transform: translateX(-50%);
+            z-index: 999;
+            background: white;
+            border-radius: 30px; padding: 6px 16px;
+            box-shadow: var(--shadow);
+            font-family: 'DM Mono', monospace; font-size: 11px; color: var(--teks2);
+            display: flex; align-items: center; gap: 14px;
+            white-space: nowrap;
+        }
+        #coord-bar i { color: var(--biru); font-size: 10px; margin-right: 4px; }
+
+
+        /* ── LEGENDA (kiri bawah) ── */
+        #legenda {
+            position: absolute;
+            bottom: 60px; left: 300px;
+            z-index: 999;
+            background: white;
+            border-radius: var(--r); box-shadow: var(--shadow);
+            overflow: hidden; min-width: 165px;
+        }
+        .leg-head { background: var(--abu); border-bottom: 1px solid var(--border); padding: 7px 11px; font-size: 10.5px; font-weight: 700; color: var(--teks2); text-transform: uppercase; letter-spacing: .5px; }
+        .leg-body { padding: 9px 11px; }
+        .leg-item { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 11.5px; color: var(--teks2); font-weight: 500; }
+        .leg-item:last-child { margin-bottom: 0; }
+        .leg-sym { width: 18px; height: 18px; border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+
+        /* ── POPUP PETA ── */
+        .leaflet-popup-content-wrapper { padding: 0 !important; border-radius: 15px !important; overflow: hidden; box-shadow: 0 10px 36px rgba(0,0,0,.2) !important; border: none !important; }
+        .leaflet-popup-content { margin: 0 !important; width: 295px !important; }
+        .leaflet-popup-tip-container { display: none; }
+
+        .popup-img { position: relative; height: 155px; overflow: hidden; }
+        .popup-img img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+        .popup-img:hover img { transform: scale(1.06); }
+        .popup-img::after { content:''; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 40%, rgba(0,0,0,.5)); }
+        .popup-badge { position: absolute; top: 9px; left: 9px; z-index: 1; background: rgba(255,255,255,.2); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.3); color: white; font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 20px; }
+        .popup-aktif { position: absolute; top: 9px; right: 9px; z-index: 1; background: var(--kuning); color: white; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 20px; display: flex; align-items: center; gap: 3px; }
+
+        .popup-body { padding: 13px 15px 15px; }
+        .popup-body h3 { font-size: 14px; font-weight: 800; color: var(--teks); margin-bottom: 5px; }
+        .popup-body .deskripsi { font-size: 11.5px; color: var(--teks2); line-height: 1.65; margin-bottom: 11px; }
+
+        .popup-meta { background: var(--abu); border-radius: 8px; padding: 9px; margin-bottom: 11px; display: flex; flex-direction: column; gap: 5px; }
+        .popup-meta-row { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--teks2); }
+        .popup-meta-row i { color: var(--biru); font-size: 10px; width: 16px; }
+
+        .popup-aksi { display: flex; gap: 7px; }
+        .popup-aksi a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 9px; border-radius: 9px; text-decoration: none; font-size: 11.5px; font-weight: 700; transition: all .2s; }
+        .a-gmaps  { background: var(--biru); color: white; }
+        .a-gmaps:hover { background: var(--biru-tua); }
+        .a-detail { background: #d1fae5; color: #065f46; }
+        .a-detail:hover { background: #a7f3d0; }
+
+
+        /* ── TOAST NOTIFIKASI ── */
+        #toast-area {
+            position: absolute;
+            top: calc(var(--header) + 12px); left: 50%;
+            transform: translateX(-50%);
+            z-index: 10001;
+            display: flex; flex-direction: column; gap: 7px;
+            pointer-events: none;
+        }
+        .toast { color: white; padding: 9px 16px; border-radius: 30px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 7px; box-shadow: var(--shadow); animation: masuk .3s ease, keluar .3s ease 2.5s forwards; }
+        @keyframes masuk  { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+        @keyframes keluar { from { opacity:1; } to { opacity:0; } }
+
+
+        /* ── LEAFLET OVERRIDE (tampilannya ikut tema) ── */
+        .leaflet-control-zoom     { border: none !important; border-radius: 10px !important; overflow: hidden; box-shadow: var(--shadow) !important; }
+        .leaflet-control-zoom a   { border: none !important; font-size: 17px !important; }
+        .leaflet-control-geocoder { border-radius: 10px !important; box-shadow: var(--shadow) !important; }
+        .leaflet-control-geocoder-form input { font-family: var(--font) !important; font-size: 13px !important; }
+        .leaflet-control-scale-line { border-color: var(--biru) !important; color: var(--biru) !important; font-size: 10px !important; }
+
+        /* cluster marker biru */
+        .marker-cluster div { background-color: rgba(26,86,219,.75) !important; }
+        .marker-cluster     { background-color: rgba(26,86,219,.25) !important; }
+
+        /* responsif HP */
+        @media (max-width:640px) {
+            :root { --header: 58px; }
+            .header h1      { font-size: 13px; }
+            .header-chip, #jam { display: none; }
+            .sidebar        { width: calc(100vw - 24px); }
+            #panel-jarak    { width: calc(100vw - 24px); }
+            #coord-bar      { font-size: 9.5px; gap: 8px; }
+        }
+
+    </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════
+     LOADING SCREEN
+════════════════════════════════════════ -->
+<div id="loading">
+    <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiMJ40EEQsuI0CKJ3jjAmNEqAyZVzkNtpBlaT5ieDjZe4se13LaX4X23PpgKVDCPeGsYLKla-iceNrWQNRxQ7eUq780aBYS3r1zZt_aFnV1a2AewIm9LXS1Qrh1sGrx-rpz3F31Y_TMNqvIVL9wvVDxBdnkUfHW9CfCsO_yf41viNz8dprZKHaQa7DX/s320/GKL26_Banjarbaru%20-%20Koleksilogo.com.jpg" alt="Logo">
+    <h2>WEBGIS Banjarbaru</h2>
+    <p>Memuat Fasilitas Olahraga...</p>
+    <div id="loading-bar"><div id="loading-fill"></div></div>
+</div>
+
+
+<!-- ════════════════════════════════════════
+     HEADER
+════════════════════════════════════════ -->
+<div class="header">
+    <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiMJ40EEQsuI0CKJ3jjAmNEqAyZVzkNtpBlaT5ieDjZe4se13LaX4X23PpgKVDCPeGsYLKla-iceNrWQNRxQ7eUq780aBYS3r1zZt_aFnV1a2AewIm9LXS1Qrh1sGrx-rpz3F31Y_TMNqvIVL9wvVDxBdnkUfHW9CfCsO_yf41viNz8dprZKHaQa7DX/s320/GKL26_Banjarbaru%20-%20Koleksilogo.com.jpg" alt="Logo Banjarbaru" onerror="this.style.display='none'">
+    <div>
+        <h1>WEBGIS Fasilitas Olahraga Kota Banjarbaru</h1>
+        <span>Teknologi Informasi Geografis — Kalimantan Selatan</span>
+    </div>
+    <div class="header-space"></div>
+    <span class="header-chip"><i class="fa-solid fa-location-dot"></i> Banjarbaru</span>
+    <span class="header-chip"><i class="fa-solid fa-layer-group"></i> Multi-Layer</span>
+    <div id="jam">--:--:--</div>
+</div>
+
+
+<!-- ════════════════════════════════════════
+     SIDEBAR
+════════════════════════════════════════ -->
+<div class="sidebar" id="sidebar">
+
+    <!-- kepala sidebar -->
+    <div class="sb-head">
+        <div class="sb-head-icon"><i class="fa-solid fa-map-location-dot"></i></div>
+        <div>
+            <h3>Info WebGIS</h3>
+            <p>Fasilitas Olahraga Banjarbaru</p>
+        </div>
+        <button class="sb-close" onclick="toggleSidebar()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <!-- isi sidebar -->
+    <div class="sb-body">
+
+        <!-- statistik -->
+        <div class="stat-grid">
+            <div class="stat-box"><div class="angka">7</div><div class="label">Fasilitas</div></div>
+            <div class="stat-box"><div class="angka">4</div><div class="label">Kecamatan</div></div>
+            <div class="stat-box"><div class="angka">3</div><div class="label">Layer</div></div>
+            <div class="stat-box"><div class="angka">6</div><div class="label">Jenis Sport</div></div>
+        </div>
+
+        <!-- daftar fitur -->
+        <p class="sb-title">Fitur WebGIS</p>
+        <ul class="fitur-list">
+            <li><i class="fa-solid fa-magnifying-glass ib"></i> Pencarian Lokasi</li>
+            <li><i class="fa-solid fa-layer-group ib"></i> Layer Control</li>
+            <li><i class="fa-solid fa-maximize ig"></i> Mode Fullscreen</li>
+            <li><i class="fa-solid fa-ruler ia"></i> Ukur Jarak Fasilitas</li>
+            <li><i class="fa-solid fa-crosshairs ir"></i> Lokasi Saya (GPS)</li>
+            <li><i class="fa-solid fa-location-arrow ip"></i> Animasi Fly-To</li>
+            <li><i class="fa-solid fa-circle-info ib"></i> Popup Interaktif</li>
+            <li><i class="fa-solid fa-object-group ig"></i> Marker Clustering</li>
+            <li><i class="fa-solid fa-rotate-left ia"></i> Reset View</li>
+        </ul>
+
+        <!-- daftar fasilitas klik langsung -->
+        <p class="sb-title">Daftar Fasilitas</p>
+        <div id="daftar-fasilitas"></div>
+
+    </div>
+</div>
+
+<!-- tombol buka sidebar (muncul saat sidebar ditutup) -->
+<button id="btn-sidebar" onclick="toggleSidebar()">
+    <i class="fa-solid fa-bars"></i>
+</button>
+
+
+<!-- ════════════════════════════════════════
+     PETA
+════════════════════════════════════════ -->
+<div id="map"></div>
+
+
+<!-- ════════════════════════════════════════
+     TOAST NOTIFIKASI
+════════════════════════════════════════ -->
+<div id="toast-area"></div>
+
+
+<!-- ════════════════════════════════════════
+     TOOLBAR KANAN (Reset / GPS / Jarak)
+════════════════════════════════════════ -->
+<div class="toolbar">
+    <button class="tb-btn" title="Reset View"    onclick="resetView()"><i class="fa-solid fa-house"></i></button>
+    <button class="tb-btn" title="Lokasi Saya"   onclick="lokasiSaya()"><i class="fa-solid fa-crosshairs"></i></button>
+    <button class="tb-btn" title="Hitung Jarak"  onclick="togglePanel()"><i class="fa-solid fa-ruler"></i></button>
+</div>
+
+
+<!-- ════════════════════════════════════════
+     PANEL HITUNG JARAK
+════════════════════════════════════════ -->
+<div id="panel-jarak" class="tutup">
+    <div class="panel-head">
+        <i class="fa-solid fa-ruler"></i>
+        Hitung Jarak Antar Fasilitas
+        <button class="panel-close" onclick="togglePanel()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="panel-body">
+        <label class="form-label">Titik Asal</label>
+        <select class="form-select" id="lok1"></select>
+
+        <label class="form-label">Titik Tujuan</label>
+        <select class="form-select" id="lok2"></select>
+
+        <button class="btn-hitung" onclick="hitungJarak()">
+            <i class="fa-solid fa-route"></i> Hitung Jarak
+        </button>
+
+        <div class="hasil-jarak">
+            <i class="fa-solid fa-map-pin"></i>
+            <div>
+                <div class="hl">Jarak Tempuh</div>
+                <div class="hv" id="nilaiJarak">— km</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- ════════════════════════════════════════
+     KOORDINAT BAR (bawah tengah)
+════════════════════════════════════════ -->
+<div id="coord-bar">
+    <span><i class="fa-solid fa-crosshairs"></i><span id="lat">Lat: —</span></span>
+    <span><i class="fa-solid fa-crosshairs"></i><span id="lng">Lng: —</span></span>
+    <span><i class="fa-solid fa-magnifying-glass-plus"></i><span id="zoom">Zoom: 14</span></span>
+</div>
+
+
+<!-- ════════════════════════════════════════
+     LEGENDA (kiri bawah)
+════════════════════════════════════════ -->
+<div id="legenda">
+    <div class="leg-head"><i class="fa-solid fa-list"></i> Legenda</div>
+    <div class="leg-body">
+        <div class="leg-item">
+            <div class="leg-sym" style="background:#dbeafe"><i class="fa-solid fa-location-dot" style="color:#1a56db;font-size:10px"></i></div>
+            Fasilitas Olahraga
+        </div>
+        <div class="leg-item">
+            <div class="leg-sym" style="background:#fee2e2"><i class="fa-solid fa-minus" style="color:#ef4444;font-size:10px"></i></div>
+            Jalur Antar Fasilitas
+        </div>
+        <div class="leg-item">
+            <div class="leg-sym" style="background:#d1fae5"><i class="fa-solid fa-draw-polygon" style="color:#10b981;font-size:10px"></i></div>
+            Batas Administrasi
+        </div>
+        <div class="leg-item">
+            <div class="leg-sym" style="background:#fef3c7"><i class="fa-solid fa-minus" style="color:#f59e0b;font-size:10px"></i></div>
+            Garis Ukur Jarak
+        </div>
+    </div>
+</div>
+
+
+<!-- ════════════════════════════════════════
+     LIBRARY JAVASCRIPT
+════════════════════════════════════════ -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.fullscreen/3.0.2/Control.FullScreen.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster/dist/leaflet.markercluster.js"></script>
+
+<script>
+
+/* ════════════════════════════════════════
+   1. JAM DIGITAL (header kanan)
+════════════════════════════════════════ */
+setInterval(() => {
+    document.getElementById('jam').textContent = new Date().toLocaleTimeString('id-ID');
+}, 1000);
+
+
+/* ════════════════════════════════════════
+   2. DATA FASILITAS OLAHRAGA
+   (koordinat asli Kota Banjarbaru)
+════════════════════════════════════════ */
+const fasilitas = [
+    {
+        nama:  "GOR Rudy Resnawan",
+        koord: [-3.4445, 114.8426],
+        gambar:"https://images.unsplash.com/photo-1547347298-4074fc3086f0?q=80&w=1200",
+        info:  "Gedung olahraga utama Kota Banjarbaru dengan berbagai fasilitas olahraga indoor.",
+        jenis: "GOR / Indoor",
+        jam:   "08.00 – 22.00",
+        gmaps: "https://maps.google.com/?q=-3.4445,114.8426",
+        ikon:  "fa-house-medical"
+    },
+    {
+        nama:  "Lapangan Murjani",
+        koord: [-3.4410, 114.8457],
+        gambar:"https://images.unsplash.com/photo-1574629810360-7efbbe195018?q=80&w=1200",
+        info:  "Lapangan multifungsi pusat kota untuk olahraga dan berbagai event warga.",
+        jenis: "Lapangan Terbuka",
+        jam:   "24 Jam",
+        gmaps: "https://maps.google.com/?q=-3.4410,114.8457",
+        ikon:  "fa-border-all"
+    },
+    {
+        nama:  "Kolam Renang Idaman",
+        koord: [-3.4510, 114.8518],
+        gambar:"https://images.unsplash.com/photo-1519315901367-f34ff9154487?q=80&w=1200",
+        info:  "Kolam renang umum milik Pemkot Banjarbaru untuk olahraga dan rekreasi keluarga.",
+        jenis: "Kolam Renang",
+        jam:   "08.00 – 18.00",
+        gmaps: "https://maps.google.com/?q=-3.4510,114.8518",
+        ikon:  "fa-water-ladder"
+    },
+    {
+        nama:  "Stadion Banjarbaru",
+        koord: [-3.4380, 114.8395],
+        gambar:"https://images.unsplash.com/photo-1540747913346-19212a4b423e?q=80&w=1200",
+        info:  "Stadion sepak bola utama Kota Banjarbaru berstandar resmi dengan tribun penonton.",
+        jenis: "Stadion Sepak Bola",
+        jam:   "07.00 – 20.00",
+        gmaps: "https://maps.google.com/?q=-3.4380,114.8395",
+        ikon:  "fa-futbol"
+    },
+    {
+        nama:  "Lapangan Tenis Wengga",
+        koord: [-3.4470, 114.8500],
+        gambar:"https://images.unsplash.com/photo-1595435193400-99b86e3e5f8b?q=80&w=1200",
+        info:  "Lapangan tenis resmi yang sering digunakan untuk kejuaraan daerah dan latihan.",
+        jenis: "Lapangan Tenis",
+        jam:   "06.00 – 20.00",
+        gmaps: "https://maps.google.com/?q=-3.4470,114.8500",
+        ikon:  "fa-table-tennis-paddle-ball"
+    },
+    {
+        nama:  "Pusat Kebugaran Banjarbaru",
+        koord: [-3.4430, 114.8465],
+        gambar:"https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=1200",
+        info:  "Pusat kebugaran dan fitness center dengan peralatan modern untuk masyarakat umum.",
+        jenis: "Pusat Kebugaran",
+        jam:   "06.00 – 22.00",
+        gmaps: "https://maps.google.com/?q=-3.4430,114.8465",
+        ikon:  "fa-dumbbell"
+    },
+    {
+        nama:  "Lapangan Bulutangkis Sinar Terang",
+        koord: [-3.4492, 114.8442],
+        gambar:"https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?q=80&w=1200",
+        info:  "Lapangan bulutangkis indoor aktif digunakan untuk latihan dan turnamen lokal.",
+        jenis: "Bulutangkis Indoor",
+        jam:   "07.00 – 21.00",
+        gmaps: "https://maps.google.com/?q=-3.4492,114.8442",
+        ikon:  "fa-circle"
+    }
+];
+
+
+/* ════════════════════════════════════════
+   3. INISIALISASI PETA
+════════════════════════════════════════ */
+const map = L.map('map', {
+    fullscreenControl: true,  // tombol fullscreen
+    zoomControl: false        // zoom kita atur posisinya sendiri
+}).setView([-3.4445, 114.8452], 14);
+
+// zoom di pojok kiri bawah agar tidak bentrok dengan tools
+L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+
+/* ════════════════════════════════════════
+   4. BASEMAP (pilihan peta dasar)
+════════════════════════════════════════ */
+const osmStd = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap', maxZoom: 19
+}).addTo(map); // tampilkan OSM standar sebagai default
+
+const osmHOT = L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap HOT'
+});
+
+const cartoTerang = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; CartoDB'
+});
+
+const cartoGelap = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; CartoDB'
+});
+
+
+/* ════════════════════════════════════════
+   5. CUSTOM ICON MARKER (pin biru)
+════════════════════════════════════════ */
+function buatPin(warna) {
+    return L.divIcon({
+        className: '',
+        html: `<div style="
+            width:34px; height:34px;
+            background:${warna};
+            border-radius:50% 50% 50% 0;
+            transform:rotate(-45deg);
+            border:3px solid white;
+            box-shadow:0 3px 10px rgba(0,0,0,.3);
+            display:flex; align-items:center; justify-content:center;
+        ">
+            <i class="fa-solid fa-location-dot"
+               style="color:white;font-size:13px;transform:rotate(45deg)"></i>
+        </div>`,
+        iconSize: [34,34],
+        iconAnchor: [17,34],
+        popupAnchor: [0,-36]
+    });
+}
+
+
+/* ════════════════════════════════════════
+   6. MARKER CLUSTER GROUP
+   (marker yang berdekatan otomatis dikelompokkan)
+════════════════════════════════════════ */
+const cluster = L.markerClusterGroup({
+    maxClusterRadius: 60,
+    iconCreateFunction: (c) => L.divIcon({
+        className: '',
+        html: `<div style="
+            width:40px; height:40px;
+            background:#1a56db; border-radius:50%;
+            border:3px solid white;
+            box-shadow:0 3px 10px rgba(26,86,219,.4);
+            display:flex; align-items:center; justify-content:center;
+            color:white; font-weight:800; font-size:13px;
+            font-family:'Plus Jakarta Sans',sans-serif;
+        ">${c.getChildCount()}</div>`,
+        iconSize:[40,40], iconAnchor:[20,20]
+    })
+});
+
+
+/* ════════════════════════════════════════
+   7. BUAT MARKER + POPUP UNTUK SETIAP FASILITAS
+════════════════════════════════════════ */
+fasilitas.forEach((item, i) => {
+    const marker = L.marker(item.koord, { icon: buatPin('#1a56db') });
+
+    // tooltip muncul saat hover
+    marker.bindTooltip(`<b>${item.nama}</b>`, { direction:'top', offset:[0,-36] });
+
+    // popup muncul saat diklik
+    marker.bindPopup(`
+        <div>
+            <div class="popup-img">
+                <img src="${item.gambar}"
+                     onerror="this.src='https://placehold.co/300x155/1a56db/white?text=${encodeURIComponent(item.nama)}'">
+                <div class="popup-badge"><i class="fa-solid fa-${item.ikon}"></i> ${item.jenis}</div>
+                <div class="popup-aktif"><i class="fa-solid fa-star"></i> Aktif</div>
+            </div>
+            <div class="popup-body">
+                <h3>${item.nama}</h3>
+                <p class="deskripsi">${item.info}</p>
+                <div class="popup-meta">
+                    <div class="popup-meta-row"><i class="fa-solid fa-location-dot"></i> Kota Banjarbaru, Kalimantan Selatan</div>
+                    <div class="popup-meta-row"><i class="fa-solid fa-clock"></i> ${item.jam}</div>
+                    <div class="popup-meta-row"><i class="fa-solid fa-map-pin"></i> ${item.koord[0].toFixed(4)}, ${item.koord[1].toFixed(4)}</div>
+                </div>
+                <div class="popup-aksi">
+                    <a href="${item.gmaps}" target="_blank" class="a-gmaps">
+                        <i class="fa-brands fa-google"></i> Google Maps
+                    </a>
+                    <a href="#" class="a-detail" onclick="return false;">
+                        <i class="fa-solid fa-circle-info"></i> Detail
+                    </a>
+                </div>
+            </div>
+        </div>
+    `, { maxWidth: 310 });
+
+    // fly to lokasi saat marker diklik
+    marker.on('click', () => {
+        map.flyTo(item.koord, 17, { duration: 1.4 });
+        tampilToast(`<i class="fa-solid fa-location-dot"></i> ${item.nama}`, '#1a56db');
+    });
+
+    cluster.addLayer(marker);
+});
+
+cluster.addTo(map);
+
+
+/* ════════════════════════════════════════
+   8. POLYLINE — garis merah antar semua fasilitas
+════════════════════════════════════════ */
+const polyline = L.polyline(fasilitas.map(f => f.koord), {
+    color: '#ef4444', weight: 3, opacity: .75, dashArray: '6,8'
+});
+
+
+/* ════════════════════════════════════════
+   9. POLYGON — batas administrasi Kota Banjarbaru
+════════════════════════════════════════ */
+const polygon = L.polygon([
+    [-3.3950,114.7800], [-3.3980,114.8950],
+    [-3.4120,114.9200], [-3.4600,114.9350],
+    [-3.5100,114.9100], [-3.5250,114.8500],
+    [-3.5100,114.7900], [-3.4600,114.7550],
+    [-3.4200,114.7600], [-3.3950,114.7800]
+], {
+    color:'#10b981', weight:2, fillColor:'#10b981', fillOpacity:.1, dashArray:'5,7'
+});
+
+polygon.bindPopup(`
+    <div style="text-align:center;padding:4px">
+        <b style="color:#065f46">Batas Kota Banjarbaru</b><br>
+        <small style="color:#6b7280">Kalimantan Selatan, Indonesia</small>
+    </div>
+`);
+
+
+/* ════════════════════════════════════════
+   10. LAYER CONTROL
+   (pilih basemap & tampilkan/sembunyikan overlay)
+════════════════════════════════════════ */
+L.control.layers(
+    // basemap
+    { "🗺 OpenStreetMap": osmStd, "🔴 OSM HOT": osmHOT, "⚪ Carto Terang": cartoTerang, "⚫ Carto Gelap": cartoGelap },
+    // overlay
+    { "📍 Titik Fasilitas": cluster, "🔴 Jalur Antar Fasilitas": polyline, "🟢 Batas Administrasi": polygon },
+    { position: 'topleft', collapsed: true }
+).addTo(map);
+
+// tampilkan overlay secara default
+polyline.addTo(map);
+polygon.addTo(map);
+
+
+/* ════════════════════════════════════════
+   11. GEOCODER (kotak pencarian lokasi)
+════════════════════════════════════════ */
+L.Control.geocoder({
+    position: 'topleft',
+    placeholder: 'Cari lokasi...',
+    errorMessage: 'Lokasi tidak ditemukan'
+}).addTo(map);
+
+
+/* ════════════════════════════════════════
+   12. SCALE BAR (skala peta kiri bawah)
+════════════════════════════════════════ */
+L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
+
+
+/* ════════════════════════════════════════
+   13. KOORDINAT CURSOR
+   (update lat/lng/zoom secara real-time)
+════════════════════════════════════════ */
+map.on('mousemove', e => {
+    document.getElementById('lat').textContent  = 'Lat: ' + e.latlng.lat.toFixed(5);
+    document.getElementById('lng').textContent  = 'Lng: ' + e.latlng.lng.toFixed(5);
+});
+map.on('zoomend', () => {
+    document.getElementById('zoom').textContent = 'Zoom: ' + map.getZoom();
+});
+
+
+/* ════════════════════════════════════════
+   14. SIDEBAR — toggle buka/tutup
+════════════════════════════════════════ */
+function toggleSidebar() {
+    const sb  = document.getElementById('sidebar');
+    const btn = document.getElementById('btn-sidebar');
+    sb.classList.toggle('tutup');
+    // tombol buka hanya muncul saat sidebar tertutup
+    btn.style.display = sb.classList.contains('tutup') ? 'flex' : 'none';
+}
+
+// isi daftar fasilitas di sidebar (klik → fly to)
+fasilitas.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'kartu-fasilitas';
+    div.innerHTML = `
+        <div class="kf-icon"><i class="fa-solid fa-${item.ikon}"></i></div>
+        <div class="kf-text"><h4>${item.nama}</h4><p>${item.jenis} · ${item.jam}</p></div>
+    `;
+    div.onclick = () => {
+        map.flyTo(item.koord, 17, { duration: 1.4 });
+        tampilToast(`<i class="fa-solid fa-location-dot"></i> ${item.nama}`, '#1a56db');
+    };
+    document.getElementById('daftar-fasilitas').appendChild(div);
+});
+
+
+/* ════════════════════════════════════════
+   15. PANEL HITUNG JARAK
+════════════════════════════════════════ */
+// isi dropdown fasilitas
+['lok1','lok2'].forEach(id => {
+    const sel = document.getElementById(id);
+    fasilitas.forEach((item, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = item.nama;
+        sel.appendChild(opt);
+    });
+});
+document.getElementById('lok2').value = 1; // default pilihan kedua
+
+// toggle tampil/sembunyi panel
+let panelTerbuka = false;
+function togglePanel() {
+    panelTerbuka = !panelTerbuka;
+    document.getElementById('panel-jarak').classList.toggle('tutup', !panelTerbuka);
+}
+
+// variabel untuk menyimpan garis ukur
+let garisUkur = null;
+
+function hitungJarak() {
+    const i1 = +document.getElementById('lok1').value;
+    const i2 = +document.getElementById('lok2').value;
+
+    if (i1 === i2) {
+        tampilToast('<i class="fa-solid fa-triangle-exclamation"></i> Pilih dua titik berbeda!', '#d97706');
+        return;
+    }
+
+    // hitung jarak dalam km
+    const jarak = (L.latLng(fasilitas[i1].koord).distanceTo(L.latLng(fasilitas[i2].koord)) / 1000).toFixed(2);
+    document.getElementById('nilaiJarak').textContent = jarak + ' km';
+
+    // hapus garis lama jika ada
+    if (garisUkur) map.removeLayer(garisUkur);
+
+    // gambar garis kuning putus-putus
+    garisUkur = L.polyline([fasilitas[i1].koord, fasilitas[i2].koord], {
+        color: '#f59e0b', weight: 4, dashArray: '10,8', opacity: .9
+    }).addTo(map);
+
+    garisUkur.bindPopup(`<b>Jarak: ${jarak} km</b>`).openPopup();
+    map.fitBounds(garisUkur.getBounds(), { padding: [60,60] });
+    tampilToast(`<i class="fa-solid fa-ruler"></i> Jarak: ${jarak} km`, '#d97706');
+}
+
+
+/* ════════════════════════════════════════
+   16. TOMBOL TOOLBAR KANAN
+════════════════════════════════════════ */
+// reset view ke posisi awal
+function resetView() {
+    map.flyTo([-3.4445, 114.8452], 14, { duration: 1.2 });
+    tampilToast('<i class="fa-solid fa-house"></i> View di-reset', '#059669');
+}
+
+// cari lokasi pengguna via GPS
+function lokasiSaya() {
+    tampilToast('<i class="fa-solid fa-crosshairs"></i> Mencari lokasi...', '#1a56db');
+    map.locate({ setView: true, maxZoom: 16 });
+    map.once('locationfound', e => {
+        L.circleMarker(e.latlng, {
+            radius: 10, color: '#1a56db', fillColor: '#1a56db', fillOpacity: .35, weight: 3
+        }).addTo(map).bindPopup('<b>📍 Lokasi Anda</b>').openPopup();
+        tampilToast('<i class="fa-solid fa-check"></i> Lokasi ditemukan!', '#059669');
+    });
+    map.once('locationerror', () => {
+        tampilToast('<i class="fa-solid fa-xmark"></i> Akses lokasi ditolak', '#dc2626');
+    });
+}
+
+
+/* ════════════════════════════════════════
+   17. TOAST NOTIFIKASI
+   (pesan kecil muncul sebentar lalu hilang)
+════════════════════════════════════════ */
+function tampilToast(html, warna = '#0f172a') {
+    const area  = document.getElementById('toast-area');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.style.background = warna;
+    toast.innerHTML = html;
+    area.appendChild(toast);
+    setTimeout(() => toast.remove(), 3200);
+}
+
+
+/* ════════════════════════════════════════
+   18. LOADING SCREEN — hilang setelah peta siap
+════════════════════════════════════════ */
+window.addEventListener('load', () => {
+    setTimeout(() => {
+        const el = document.getElementById('loading');
+        el.classList.add('hilang');
+        setTimeout(() => el.remove(), 700);
+        tampilToast('<i class="fa-solid fa-check"></i> Peta berhasil dimuat!', '#059669');
+    }, 1900);
+});
+
+</script>
+</body>
+</html>
