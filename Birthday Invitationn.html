@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Birthday Invitation</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Poppins',sans-serif;
+}
+
+body{
+
+background:linear-gradient(135deg,#ffd6e7,#fff5f8,#ffe1ec);
+
+overflow-x:hidden;
+
+}
+
+/* Background animasi */
+
+body::before{
+
+content:"";
+
+position:fixed;
+
+width:300%;
+
+height:300%;
+
+background:radial-gradient(circle,#ffffff55 2px,transparent 2px);
+
+background-size:50px 50px;
+
+animation:bgMove 40s linear infinite;
+
+z-index:-1;
+
+}
+
+@keyframes bgMove{
+
+from{
+
+transform:translate(0,0);
+
+}
+
+to{
+
+transform:translate(-400px,-400px);
+
+}
+
+}
+
+/* Hero */
+
+.hero{
+
+min-height:100vh;
+
+display:flex;
+
+justify-content:center;
+
+align-items:center;
+
+padding:25px;
+
+}
+
+/* Card */
+
+.card{
+
+background:rgba(255,255,255,.75);
+
+backdrop-filter:blur(14px);
+
+border-radius:25px;
+
+box-shadow:0 20px 45px rgba(0,0,0,.15);
+
+max-width:420px;
+
+width:100%;
+
+overflow:hidden;
+
+text-align:center;
+
+animation:muncul 1.2s;
+
+}
+
+@keyframes muncul{
+
+from{
+
+opacity:0;
+
+transform:translateY(40px);
+
+}
+
+to{
+
+opacity:1;
+
+transform:translateY(0);
+
+}
+
+}
+
+/* Foto */
+
+.cover{
+
+width:100%;
+
+height:380px;
+
+object-fit:cover;
+
+transition:.4s;
+
+cursor:pointer;
+
+}
+
+.cover:hover{
+
+transform:scale(1.04);
+
+}
+
+/* Tulisan */
+
+h1{
+
+margin-top:20px;
+
+font-size:34px;
+
+color:#ff3d78;
+
+}
+
+.nama{
+
+font-size:24px;
+
+font-weight:600;
+
+color:#444;
+
+margin-top:8px;
+
+}
+
+.sub{
+
+margin-top:15px;
+
+font-size:17px;
+
+color:#666;
+
+line-height:1.9;
+
+}
+
+/* Tombol */
+
+.btn{
+
+display:inline-block;
+
+margin:25px auto;
+
+padding:14px 28px;
+
+background:#ff4d88;
+
+color:white;
+
+border-radius:40px;
+
+text-decoration:none;
+
+cursor:pointer;
+
+transition:.3s;
+
+}
+
+.btn:hover{
+
+background:#ff1f69;
+
+transform:scale(1.05);
+
+}
+
+/* Isi */
+
+#undangan{
+
+display:none;
+
+padding:25px;
+
+animation:fade 1s;
+
+}
+
+@keyframes fade{
+
+from{
+
+opacity:0;
+
+}
+
+to{
+
+opacity:1;
+
+}
+
+}
+
+/* Countdown */
+
+.count{
+
+display:flex;
+
+justify-content:center;
+
+gap:10px;
+
+margin-top:20px;
+
+flex-wrap:wrap;
+
+}
+
+.item{
+
+width:75px;
+
+padding:12px;
+
+background:white;
+
+border-radius:15px;
+
+box-shadow:0 5px 12px rgba(0,0,0,.1);
+
+}
+
+.item h2{
+
+color:#ff4d88;
+
+}
+
+.item span{
+
+font-size:12px;
+
+}
+
+/* Maps */
+
+.maps{
+
+display:inline-block;
+
+margin-top:20px;
+
+padding:12px 22px;
+
+border-radius:30px;
+
+background:#ff6699;
+
+color:white;
+
+text-decoration:none;
+
+}
+
+/* Footer */
+
+.footer{
+
+margin-top:30px;
+
+color:#777;
+
+font-size:14px;
+
+padding-bottom:20px;
+
+}
+
+/* Love */
+
+.love{
+
+position:fixed;
+
+font-size:30px;
+
+pointer-events:none;
+
+animation:loveFall linear forwards;
+
+}
+
+@keyframes loveFall{
+
+0%{
+
+transform:translateY(-50px);
+
+opacity:1;
+
+}
+
+100%{
+
+transform:translateY(110vh);
+
+opacity:0;
+
+}
+
+}
+
+/* Responsive HP */
+
+@media(max-width:500px){
+
+.cover{
+
+height:300px;
+
+}
+
+h1{
+
+font-size:28px;
+
+}
+
+.nama{
+
+font-size:20px;
+
+}
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="hero">
+
+<div class="card">
+
+<img src="foto.jpeg" class="cover" id="foto">
+
+<h1>🎂 Happy Birthday</h1>
+
+<div class="nama">
+
+Bilqis Rahmi Rizkiyanti
+
+</div>
+
+<div class="sub">
+
+📅 8 Agustus 2026
+
+<br>
+
+📍 Bloomery Patisserie
+
+</div>
+
+<div class="btn" onclick="bukaUndangan()">
+
+💌 Open Invitation
+
+</div>
+
+<div id="undangan">
+
+<h2 style="color:#ff3d78">
+
+You're Invited ❤️
+
+</h2>
+
+<p style="margin-top:15px;color:#666">
+
+Semoga harimu selalu dipenuhi kebahagiaan, kelancaran, dan orang-orang tersayang.
+
+</p>
+
+<div class="count">
+
+<div class="item">
+
+<h2 id="hari">0</h2>
+
+<span>Hari</span>
+
+</div>
+
+<div class="item">
+
+<h2 id="jam">0</h2>
+
+<span>Jam</span>
+
+</div>
+
+<div class="item">
+
+<h2 id="menit">0</h2>
+
+<span>Menit</span>
+
+</div>
+
+<div class="item">
+
+<h2 id="detik">0</h2>
+
+<span>Detik</span>
+
+</div>
+
+</div>
+<a class="maps"
+href="https://maps.app.goo.gl/WPvZNnPftUeDuBSC9"
+target="_blank">
+📍 Lihat Lokasi
+</a>
+
+<div class="footer">
+
+❤️ See You Sayang ❤️
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+// Membuka undangan
+function bukaUndangan(){
+
+document.getElementById("undangan").style.display="block";
+
+document.querySelector(".btn").style.display="none";
+
+for(let i=0;i<40;i++){
+
+setTimeout(loveJatuh,i*120);
+
+}
+
+}
+
+// Countdown
+
+const tujuan=new Date("August 8, 2026 15:00:00").getTime();
+
+setInterval(function(){
+
+const sekarang=new Date().getTime();
+
+const jarak=tujuan-sekarang;
+
+const hari=Math.floor(jarak/(1000*60*60*24));
+
+const jam=Math.floor((jarak%(1000*60*60*24))/(1000*60*60));
+
+const menit=Math.floor((jarak%(1000*60*60))/(1000*60));
+
+const detik=Math.floor((jarak%(1000*60))/1000);
+
+document.getElementById("hari").innerHTML=hari;
+
+document.getElementById("jam").innerHTML=jam;
+
+document.getElementById("menit").innerHTML=menit;
+
+document.getElementById("detik").innerHTML=detik;
+
+},1000);
+
+
+// Efek love jatuh
+
+function loveJatuh(){
+
+const love=document.createElement("div");
+
+love.className="love";
+
+love.innerHTML="💖";
+
+love.style.left=Math.random()*window.innerWidth+"px";
+
+love.style.fontSize=(20+Math.random()*25)+"px";
+
+love.style.animationDuration=(3+Math.random()*3)+"s";
+
+document.body.appendChild(love);
+
+setTimeout(()=>{
+
+love.remove();
+
+},6000);
+
+}
+
+
+// Klik muncul love
+
+document.addEventListener("click",function(e){
+
+const heart=document.createElement("div");
+
+heart.innerHTML="💗";
+
+heart.style.position="fixed";
+
+heart.style.left=e.clientX+"px";
+
+heart.style.top=e.clientY+"px";
+
+heart.style.fontSize="35px";
+
+heart.style.pointerEvents="none";
+
+heart.style.transition="1s";
+
+document.body.appendChild(heart);
+
+setTimeout(()=>{
+
+heart.style.transform="translateY(-120px) scale(2)";
+
+heart.style.opacity="0";
+
+},10);
+
+setTimeout(()=>{
+
+heart.remove();
+
+},1000);
+
+});
+
+
+// Zoom foto
+
+let besar=false;
+
+document.getElementById("foto").onclick=function(){
+
+if(!besar){
+
+this.style.transform="scale(1.50)";
+
+besar=true;
+
+}else{
+
+this.style.transform="scale(1)";
+
+besar=false;
+
+}
+
+}
+
+
+// Animasi card melayang
+
+setInterval(function(){
+
+const card=document.querySelector(".card");
+
+card.animate([
+
+{transform:'translateY(0px)'},
+
+{transform:'translateY(-8px)'},
+
+{transform:'translateY(0px)'}
+
+],{
+
+duration:3000
+
+});
+
+},3000);
+
+
+// Love otomatis setiap 2 detik
+
+setInterval(loveJatuh,2000);
+
+</script>
+
+</body>
+</html>
+<!-- ================= GALERI ================= -->
+
+<div style="padding:40px 20px;text-align:center;">
+
+    <h2 style="color:#ff3d78;margin-bottom:20px;">
+    📸 Our Memories
+    </h2>
+    
+    <div style="display:flex;gap:15px;justify-content:center;flex-wrap:wrap;">
+    
+    <img src="foto.jpeg" class="gallery">
+    
+    <img src="foto2.jpeg" class="gallery">
+    
+    <img src="foto3.jpeg" class="gallery">
+    
+    </div>
+    
+    </div>
+    
+    
+    <style>
+    
+    .gallery{
+    
+    width:120px;
+    
+    height:120px;
+    
+    border-radius:20px;
+    
+    object-fit:cover;
+    
+    cursor:pointer;
+    
+    transition:.4s;
+    
+    box-shadow:0 8px 18px rgba(0,0,0,.15);
+    
+    }
+    
+    .gallery:hover{
+    
+    transform:scale(1.1);
+    
+    }
+    
+    </style>
+    
+    
+    <!-- ================= UCAPAN ================= -->
+    
+    <div style="padding:30px;text-align:center;">
+    
+    <h2 style="color:#ff3d78;">
+    
+    💖 Special Wishes 💖
+    
+    </h2>
+    
+    <p style="max-width:700px;margin:auto;margin-top:15px;color:#555;line-height:1.8;">
+    
+    Selamat ulang tahun Bilqis Rahmi Rizkiyanti.
+    
+    Semoga setiap langkahmu dipenuhi kebahagiaan, kesehatan, rezeki yang melimpah, dan semua impianmu menjadi kenyataan.
+    
+    Terima kasih telah menjadi seseorang yang sangat berarti sayang.
+    
+    
+    🎂❤️
+    
+    </p>
+    
+    </div>
+    
+    
+    
+    <!-- ================= RSVP ================= -->
+    
+    <div style="text-align:center;padding-bottom:40px;">
+    
+    <a
+    
+    href="https://wa.me/6281236109772"
+    
+    target="_blank"
+    
+    style="
+    
+    background:#25D366;
+    
+    color:white;
+    
+    padding:15px 35px;
+    
+    border-radius:40px;
+    
+    text-decoration:none;
+    
+    font-size:18px;
+    
+    ">
+    
+    💬 RSVP via WhatsApp
+    
+    </a>
+    
+    </div>
+    
+    
+    
+    <!-- ================= AUDIO ================= -->
+    
+    <audio id="musik" loop>
+    
+    <source src="music.mp3" type="audio/mpeg">
+    
+    </audio>
+    
+    
+    
+    <script>
+    
+    // Putar musik saat membuka undangan
+    
+    const musik=document.getElementById("musik");
+    
+    const tombol=document.querySelector(".btn");
+    
+    tombol.addEventListener("click",()=>{
+    
+    musik.play();
+    
+    });
+    
+    
+    
+    
+    // Confetti sederhana
+    
+    function confetti(){
+    
+    for(let i=0;i<80;i++){
+    
+    let c=document.createElement("div");
+    
+    c.innerHTML="🎉";
+    
+    c.style.position="fixed";
+    
+    c.style.left=Math.random()*window.innerWidth+"px";
+    
+    c.style.top="-30px";
+    
+    c.style.fontSize=(15+Math.linear()*15)+"px";
+    
+    c.style.transition="3s random";
+    
+    document.body.appendChild(c);
+    
+    setTimeout(()=>{
+    
+    c.style.top="110%";
+    
+    },100);
+    
+    setTimeout(()=>{
+    
+    c.remove();
+    
+    },5500);
+    
+    }
+    
+    }
+    
+    document.querySelector(".btn").onclick=function(){
+    
+    bukaUndangan();
+    
+    confetti();
+    
+    }
+    
+    
+    
+    // Klik galeri untuk memperbesar
+    
+    document.querySelectorAll(".gallery").forEach(function(img){
+    
+    img.onclick=function(){
+    
+    if(this.style.transform=="scale(2)"){
+    
+    this.style.transform="scale(1)";
+    
+    this.style.zIndex="1";
+    
+    }else{
+    
+    this.style.transform="scale(2)";
+    
+    this.style.zIndex="1000";
+    
+    }
+    
+    }
+    
+    })
+    
+    </script>
+    <!-- ================= FITUR TAMBAHAN ================= -->
+
+<!-- Teks berjalan -->
+<div class="marquee">
+    🎂 Happy Birthday Bilqis Rahmi Rizkiyanti • Sampai bertemu di Bloomery Patisserie • 8 Agustus 2026 🎉
+</div>
+
+<!-- Tombol Kehadiran -->
+<div style="text-align:center;margin:30px;">
+    <button id="hadirBtn" class="hadir-btn">
+        💖 I Will Come
+    </button>
+</div>
+
+<!-- Tombol Dark Mode -->
+<div style="text-align:center;margin-bottom:40px;">
+    <button id="darkBtn" class="hadir-btn">
+        🌙 Dark Mode
+    </button>
+</div>
+
+<style>
+
+.marquee{
+    width:100%;
+    overflow:hidden;
+    white-space:nowrap;
+    background:#ff4d88;
+    color:white;
+    padding:10px;
+    font-weight:bold;
+}
+
+.marquee::after{
+    content:"🎂 Happy Birthday Bilqis Rahmi Rizkiyanti • Sampai bertemu di Bloomery Patisserie • ";
+    display:inline-block;
+    padding-left:100%;
+    animation:jalan 18s linear infinite;
+}
+
+@keyframes jalan{
+    from{transform:translateX(0);}
+    to{transform:translateX(-100%);}
+}
+
+.hadir-btn{
+    padding:14px 28px;
+    border:none;
+    border-radius:30px;
+    background:#ff4d88;
+    color:white;
+    font-size:16px;
+    cursor:pointer;
+    transition:.3s;
+}
+
+.hadir-btn:hover{
+    transform:scale(1.05);
+}
+
+.dark{
+    background:#1e1e1e !important;
+    color:white !important;
+}
+
+.balloon{
+    position:fixed;
+    bottom:-80px;
+    font-size:35px;
+    animation:naik 10s linear forwards;
+}
+
+@keyframes naik{
+    from{
+        transform:translateY(0);
+    }
+    to{
+        transform:translateY(-120vh);
+    }
+}
+
+</style>
+
+<script>
+
+// Tombol hadir
+document.getElementById("hadirBtn").onclick=function(){
+
+alert("🎉 Terima kasih telah mengonfirmasi kehadiranmu.\n\nSampai bertemu di acara ulang tahun Bilqis ❤️");
+
+}
+
+// Dark Mode
+document.getElementById("darkBtn").onclick=function(){
+
+document.body.classList.toggle("dark");
+
+}
+
+// Balon mengambang
+function balloon(){
+
+const b=document.createElement("div");
+
+b.className="balloon";
+
+b.innerHTML="🎈";
+
+b.style.left=Math.random()*window.innerWidth+"px";
+
+document.body.appendChild(b);
+
+setTimeout(()=>{
+
+b.remove();
+
+},10000);
+
+}
+
+setInterval(balloon,2500);
+
+</script>
